@@ -257,6 +257,9 @@ bool spdm_test_case_challenge_auth_setup_vca_digest (void *test_context,
         status = libspdm_get_certificate (spdm_context, NULL, slot_id,
                                           &m_cert_chain_buffer_size[slot_id],
                                           m_cert_chain_buffer[slot_id]);
+        if (LIBSPDM_STATUS_IS_ERROR(status)) {
+            m_cert_chain_buffer_size[slot_id] = 0;
+        }
     }
 
     test_buffer->slot_count = 0;
@@ -427,6 +430,17 @@ void spdm_test_case_challenge_auth_success_10_12 (void *test_context, uint8_t ve
             }
             common_test_record_test_message ("test meas hash type - 0x%02x\n",
                                              measurement_hash_type[meas_hash_type_index]);
+
+            /* Without VCA or without GET_CERTIFICATE, the case uses the chain that the
+             * setup fetched for this slot. */
+            if ((((message_mask & SPDM_MESSAGE_A_MASK_VCA) == 0) ||
+                 ((message_mask & SPDM_MESSAGE_B_MASK_GET_CERTIFICATE) == 0)) &&
+                (m_cert_chain_buffer_size[slot_id] == 0)) {
+                common_test_record_test_assertion (
+                    SPDM_RESPONDER_TEST_GROUP_CHALLENGE_AUTH, case_id, 0,
+                    COMMON_TEST_RESULT_NOT_TESTED, "get_certificate failure");
+                continue;
+            }
 
             status = libspdm_init_connection (spdm_context, false);
             if (LIBSPDM_STATUS_IS_ERROR(status)) {
