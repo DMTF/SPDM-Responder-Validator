@@ -1682,6 +1682,9 @@ void spdm_test_case_measurements_success_measurement_block(void *test_context)
     spdm_measurements_test_buffer_t *test_buffer;
     size_t hash_size;
     uint8_t version;
+    uint32_t measurement_record_length;
+    uint32_t parsed_record_length;
+    uint8_t parsed_number_of_blocks;
 
     spdm_test_context = test_context;
     spdm_context = spdm_test_context->spdm_context;
@@ -1708,6 +1711,36 @@ void spdm_test_case_measurements_success_measurement_block(void *test_context)
             SPDM_RESPONDER_TEST_GROUP_MEASUREMENTS,
             SPDM_RESPONDER_TEST_CASE_MEASUREMENTS_SPDM_MEASUREMENT_BLOCK, 0,
             COMMON_TEST_RESULT_NOT_TESTED, "send/receive failure");
+        return;
+    }
+
+    /* The blocks are read below by their own MeasurementSize, so check first that the
+     * response is a MEASUREMENTS and that its blocks fit its MeasurementRecordLength. */
+    measurement_record_length = 0;
+    if ((spdm_response_size >= sizeof(spdm_measurements_response_t)) &&
+        (spdm_response->header.request_response_code == SPDM_MEASUREMENTS)) {
+        measurement_record_length = libspdm_read_uint24 (spdm_response->measurement_record_length);
+    }
+    if ((spdm_response_size >= sizeof(spdm_measurements_response_t)) &&
+        (spdm_response->header.request_response_code == SPDM_MEASUREMENTS) &&
+        (measurement_record_length <=
+         spdm_response_size - sizeof(spdm_measurements_response_t)) &&
+        spdm_test_measurement_parse_record (spdm_response->number_of_blocks,
+                                            measurement_record_length,
+                                            (void *)(spdm_response + 1),
+                                            &parsed_number_of_blocks,
+                                            &parsed_record_length)) {
+        test_result = COMMON_TEST_RESULT_PASS;
+    } else {
+        test_result = COMMON_TEST_RESULT_FAIL;
+    }
+    common_test_record_test_assertion (
+        SPDM_RESPONDER_TEST_GROUP_MEASUREMENTS,
+        SPDM_RESPONDER_TEST_CASE_MEASUREMENTS_SPDM_MEASUREMENT_BLOCK, 6,
+        test_result, "response code - 0x%02x, size - 0x%x, MeasurementRecordLength - 0x%x",
+        spdm_response->header.request_response_code, (uint32_t)spdm_response_size,
+        measurement_record_length);
+    if (test_result == COMMON_TEST_RESULT_FAIL) {
         return;
     }
 
