@@ -1691,7 +1691,9 @@ void spdm_test_case_measurements_success_measurement_block(void *test_context)
     common_test_record_test_message("SPDM Measurement Block\n");
     libspdm_get_random_number(SPDM_REQ_CONTEXT_SIZE, requester_context);
     spdm_request_size = spdm_test_case_measurements_build_request (
-        test_buffer->version, SPDM_GET_MEASUREMENTS_REQUEST_ATTRIBUTES_GENERATE_SIGNATURE,
+        test_buffer->version,
+        ((test_buffer->rsp_cap_flags & SPDM_GET_CAPABILITIES_RESPONSE_FLAGS_MEAS_CAP_SIG) != 0) ?
+        SPDM_GET_MEASUREMENTS_REQUEST_ATTRIBUTES_GENERATE_SIGNATURE : 0,
         SPDM_GET_MEASUREMENTS_REQUEST_MEASUREMENT_OPERATION_ALL_MEASUREMENTS, 0,
         requester_context, spdm_request_buffer);
 
